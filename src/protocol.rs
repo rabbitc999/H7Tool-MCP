@@ -14,11 +14,11 @@ pub const HID_PAYLOAD_SIZE: usize = 1024;
 pub const MAX_PRINT_FRAME_SIZE: usize = 4106;
 /// function 0x66 请求/响应允许的最大负载（固件构造函数 0x42bfe8 的上限 0x3ff0）。
 pub const MAX_CHANNEL_PAYLOAD: usize = 0x3FF0;
-/// function 0x66 响应头长度：unit(1) + 0x66(1) + channel(2) + field(4) + len(4) + status(1)。
+/// function 0x66 响应头长度由 unit(1) + 0x66(1) + channel(2) + field(4) + len(4) + status(1) 组成。
 pub const CHANNEL_RESPONSE_HEADER: usize = 13;
 /// function 0x66 单帧最大长度（12 字节头 + 1 字节 status + 负载 + 2 字节 CRC）。
 pub const MAX_CHANNEL_FRAME_SIZE: usize = MAX_CHANNEL_PAYLOAD + CHANNEL_RESPONSE_HEADER + 2;
-/// function 0x66 请求帧固定开销：unit(1) + opcode(1) + channel(2) + fieldA(4) + len(4) + CRC(2)。
+/// function 0x66 请求帧固定开销由 unit(1) + opcode(1) + channel(2) + fieldA(4) + len(4) + CRC(2) 组成。
 pub const CHANNEL_REQUEST_OVERHEAD: usize = 14;
 /// 单条 1024 字节 HID 报告内可携带的 function 0x66 请求 body 上限。
 pub const MAX_CHANNEL_REQUEST_BODY: usize = HID_PAYLOAD_SIZE - CHANNEL_REQUEST_OVERHEAD;
@@ -299,7 +299,7 @@ pub enum ChannelClass {
     Download,
     /// 无 body 的 4 字节控制命令，响应为 15 字节纯状态 ACK（通道 0x200、0x202）。
     Control,
-    /// DAP 控制台同步交换：请求带内联 body（≤0x200），响应 payload 最长 0x600（通道 0x300）。
+    /// DAP 控制台同步交换，请求带内联 body（≤0x200），响应 payload 最长 0x600（通道 0x300）。
     DapExchange,
     /// 未在 PC 2.3.4 中出现的通道。
     Unknown,
@@ -361,7 +361,7 @@ pub fn channel_payload_limit(channel: u16) -> usize {
 
 /// 构造 function 0x66 数据通道请求帧（对应固件 PC 端构造函数 0x42bfe8）。
 ///
-/// 帧格式：`01 66 ch(u16 BE) fieldA(u32 BE) len(u32 BE) [body] CRC16(LE)`。
+/// 帧格式为 `01 66 ch(u16 BE) fieldA(u32 BE) len(u32 BE) [body] CRC16(LE)`。
 /// 只有 Upload / DapExchange 类通道会写入内联 body；其余通道 `len` 仅声明
 /// 期望读取的长度且 `body` 必须为空。CRC 覆盖从 unit 到 body 末尾的全部字节。
 ///
@@ -418,7 +418,7 @@ pub struct ChannelResponse {
     pub field_a: u32,
     /// 帧头声明的长度字段（ACK-only 通道无实际 payload）。
     pub declared_length: u32,
-    /// 状态字节：0 成功，0xFF 为 0x300 交换前的“未应答”初值，其它非 0 视为失败。
+    /// 状态字节中 0 表示成功，0xFF 为 0x300 交换前的“未应答”初值，其它非 0 视为失败。
     pub status: u8,
     /// 实际 payload（ACK-only 通道恒为空）。
     pub payload: Vec<u8>,
@@ -505,7 +505,7 @@ pub enum FrameLength {
 
 /// 根据流首字节计算一帧标准响应的完整长度。
 ///
-/// 仅覆盖 MCP 使用的无状态帧：function 0x61 打印、0x64 Lua 上传、0x65、
+/// 仅覆盖 MCP 使用的无状态帧，包括 function 0x61 打印、0x64 Lua 上传、0x65、
 /// 0x66 数据通道、0x60、0x01/0x02 与 Modbus 异常响应（bit7=1 固定 5 字节）。
 /// function 0x03/0x04/0x0F/0x10 的长度依赖上一次请求计数，不在此处解码。
 pub fn stream_frame_length(data: &[u8]) -> FrameLength {
@@ -572,7 +572,7 @@ pub fn stream_frame_length(data: &[u8]) -> FrameLength {
 
 /// 将不断到达的 HID 报告重组为完整标准帧。
 ///
-/// 兼容两种流首标记：`0x01`（普通帧）与 `0xc8`（6 字节长帧前缀 + 内层 `0x01` 帧，
+/// 兼容两种流首标记，分别是 `0x01`（普通帧）与 `0xc8`（6 字节长帧前缀 + 内层 `0x01` 帧，
 /// 对应 PC 2.3.4 接收函数 0x4468a4 / 0x4459f8）。报告尾部的零/非帧填充会在
 /// 完整帧取出后被丢弃；非法首字节会清空缓冲重新同步。
 #[derive(Debug, Default)]
@@ -616,7 +616,7 @@ impl ChannelStreamDecoder {
                 }
                 6usize
             } else {
-                // 0x00 为报告填充，其它字节为杂散数据：丢弃当前缓冲等待下一报告。
+                // 0x00 为报告填充，其它字节为杂散数据，丢弃当前缓冲并等待下一报告。
                 self.buffer.clear();
                 break;
             };

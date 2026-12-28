@@ -20,14 +20,14 @@ description: 通过 H7-TOOL MCP 工具安全地读取调试器状态、目标内
 
 ## 标准工作流
 
-1. **确认桥接配置**：调用 `bridge_status`（只枚举 HID，不打开设备），确认 `adapter` 配置与设备匹配。
-2. **确认调试器在线**：调用 `tool_status` 读取 UID、硬件型号、APP/BOOT/EMMC 版本与测量值；这是判断 HID 是否可用的最小实测。
-3. **判断目标连接**：需要 SWD/DAP 状态时先调用只读的 `swd_status`；无目标时应返回 `dap_connected=false` 且 `ok=false`，这是预期结果而非工具失败。
-4. **只读硬件信息**：`device_info` 可读取 `hard_info`、`tvcc_v`、10 路 `analog` 与 10 路 `adc`；它只读、无副作用。
-5. **读取目标**：`read_memory` 读取有界内存；`target_probe` / `target_identity` 读取配置中的 IDCODE、CPUID、UID。更换目标芯片时先提醒用户核对 `config.json` 的目标地址。
-6. **总线事务**：`uart_transact` / `can_transact` / `i2c_transact` / `spi_transact` 先用 `dry_run=true` 生成计划并核对通道、波特率、帧 ID、字节数等，再去掉 `dry_run` 执行。CAN 发送计数只是固件 API 调用计数，不代表远端 ACK。
-7. **RTT**：`rtt_read` 搜索或使用指定控制块地址并读取一个 up-buffer；`consume=true` 会提交新的读偏移，属于写目标内存，非用户明确要求不要默认消费。
-8. **function 0x66 数据通道**：`channel_transact` 先 `dry_run=true` 返回 `channel_class`、`frame_bytes`、`frame_hex`；只有用户明确要求且了解副作用时才实际发送。实际调用后核对 `status`、`field_a_match`、`declared_length` 与 `payload_*`。
+1. 先调用 `bridge_status`（只枚举 HID，不打开设备）确认桥接配置与设备匹配。
+2. 调用 `tool_status` 读取 UID、硬件型号、APP/BOOT/EMMC 版本与测量值，确认调试器在线；这是判断 HID 是否可用的最小实测。
+3. 需要 SWD/DAP 状态时先调用只读的 `swd_status`；无目标时应返回 `dap_connected=false` 且 `ok=false`，这是预期结果而非工具失败。
+4. 调用只读且无副作用的 `device_info` 读取 `hard_info`、`tvcc_v`、10 路 `analog` 与 10 路 `adc`。
+5. 使用 `read_memory` 读取有界内存，或用 `target_probe` / `target_identity` 读取配置中的 IDCODE、CPUID、UID。更换目标芯片时先提醒用户核对 `config.json` 的目标地址。
+6. 执行总线事务时，`uart_transact` / `can_transact` / `i2c_transact` / `spi_transact` 先用 `dry_run=true` 生成计划并核对通道、波特率、帧 ID、字节数等，再去掉 `dry_run` 执行。CAN 发送计数只是固件 API 调用计数，不代表远端 ACK。
+7. `rtt_read` 搜索或使用指定控制块地址并读取一个 up-buffer；`consume=true` 会提交新的读偏移，属于写目标内存，非用户明确要求不要默认消费。
+8. `channel_transact` 先传 `dry_run=true` 返回 `channel_class`、`frame_bytes`、`frame_hex`；只有用户明确要求且了解副作用时才实际发送 function 0x66 数据通道请求，调用后核对 `status`、`field_a_match`、`declared_length` 与 `payload_*`。
 
 ## 工具速查
 
@@ -39,8 +39,8 @@ description: 通过 H7-TOOL MCP 工具安全地读取调试器状态、目标内
 | `read_memory` | 是 | `pg_read_mem` 读目标内存，受 `limits.max_read_memory_bytes` 限制 |
 | `target_probe` | 是 | 读取配置中的 IDCODE/CPUID/UID 并推断 `connected` |
 | `target_identity` | 是 | 同探测脚本，返回目标身份信息 |
-| `device_info` | 是 | V2.34 只读：硬件信息、TVCC、10 路 analog/adc |
-| `swd_status` | 是 | V2.34 只读：`swd_CheckDAP` 与 `pg_swd("RDP"/"RAP",0)` |
+| `device_info` | 是 | V2.34 只读接口，返回硬件信息、TVCC、10 路 analog/adc |
+| `swd_status` | 是 | V2.34 只读接口，查询 `swd_CheckDAP` 与 `pg_swd("RDP"/"RAP",0)` |
 | `channel_transact` | 是（`dry_run` 除外） | function 0x66 单次通道收发；支持 `dry_run` |
 | `uart_transact` | 是（`dry_run` 除外） | UART 通道 1..8 配置、可选发送与限时接收 |
 | `can_transact` | 是（`dry_run` 除外） | CAN/CAN-FD 打开并发送 1..100 帧 |
@@ -52,7 +52,7 @@ description: 通过 H7-TOOL MCP 工具安全地读取调试器状态、目标内
 
 ## 调用示例
 
-仅本地计划（不打开设备）：
+仅生成本地计划、不打开设备时，可提交以下调用。
 
 ```json
 {"name":"channel_transact","arguments":{"channel":768,"body_text":"pg_init()","dry_run":true}}
@@ -62,14 +62,14 @@ description: 通过 H7-TOOL MCP 工具安全地读取调试器状态、目标内
 {"name":"uart_transact","arguments":{"dry_run":true,"send_text":"Hi"}}
 ```
 
-只读硬件信息：
+只读读取硬件信息时，可提交以下调用。
 
 ```json
 {"name":"device_info","arguments":{}}
 {"name":"swd_status","arguments":{}}
 ```
 
-目标读取（地址与长度必须合法，长度受配置上限约束）：
+目标读取要求地址与长度合法，且长度受配置上限约束。例如以下调用。
 
 ```json
 {"name":"read_memory","arguments":{"address":"0xE000ED00","length":4}}
@@ -78,10 +78,10 @@ description: 通过 H7-TOOL MCP 工具安全地读取调试器状态、目标内
 ## 结果判读
 
 - 工具返回可能是结构化对象或 `{content:[{type:"text",text:"..."}],isError:true}` 形式的错误；错误文本通常包含 `error` 字段。`isError=true` 表示参数/硬件/协议失败，不要当作设备读数。
-- `device_info`：`data.ok` 仅在无错误行且 `hard_info`、`tvcc_v`、10 路 `analog`、10 路 `adc` 全部存在时为真。
-- `swd_status`：`ok` 要求 DAP 已连接且 `rdp_re`、`rap_re` 均为 1；未接目标时 `dap_code_hex=0xFFFFFFFF`、`re=0` 属正常。
-- `channel_transact`：`ok=status==0`；`payload_hex` 才是实际响应负载，ACK-only 通道与部分 `0x300` 响应可能只有 `FF` 状态字节；`field_a_match` 只是提示。
-- 总线事务：`result.data.ok` 表示固件接口报告成功，不等于外部设备端到端确认；请检查 `rx_*`、`tx_count`、`errors` 等原始字段。
+- `device_info` 的 `data.ok` 仅在无错误行且 `hard_info`、`tvcc_v`、10 路 `analog`、10 路 `adc` 全部存在时为真。
+- `swd_status` 的 `ok` 要求 DAP 已连接且 `rdp_re`、`rap_re` 均为 1；未接目标时 `dap_code_hex=0xFFFFFFFF`、`re=0` 属正常。
+- `channel_transact` 的 `ok` 等价于 `status==0`；`payload_hex` 才是实际响应负载，ACK-only 通道与部分 `0x300` 响应可能只有 `FF` 状态字节；`field_a_match` 只是提示。
+- 总线事务的 `result.data.ok` 表示固件接口报告成功，不等于外部设备端到端确认；请检查 `rx_*`、`tx_count`、`errors` 等原始字段。
 - `raw` 字段已去除固件 `[WiFi]` 启动噪声行；其它未知文本原样保留。
 
 ## 报告习惯

@@ -1,10 +1,10 @@
 //! 固件 V2.34 新增只读 Lua API 与 function 0x66 数据通道的纯逻辑封装。
 //!
-//! - `device_info`：调用 `get_hard_info` / `get_tvcc` / `read_analog` / `read_adc` /
+//! - `device_info` 调用 `get_hard_info` / `get_tvcc` / `read_analog` / `read_adc` /
 //!   `get_lua_stack_top` 等只读 API，并解析为结构化 JSON。
-//! - `swd_status`：调用 `swd_CheckDAP` 与只读的 `pg_swd("RDP"/"RAP", 0)`，
+//! - `swd_status` 调用 `swd_CheckDAP` 与只读的 `pg_swd("RDP"/"RAP", 0)`，
 //!   不执行任何写 DP/AP 寄存器或复位目标的命令。
-//! - `channel_transact`：构造与解析 function 0x66 数据通道帧（协议细节仅来自
+//! - `channel_transact` 构造与解析 function 0x66 数据通道帧（协议细节仅来自
 //!   PC 2.3.4 静态逆向，通道语义尚未在真机上验证）。
 //!
 //! 本模块不直接访问硬件，全部函数可在无设备时通过单元测试与 `--self-test` 覆盖。
@@ -444,7 +444,7 @@ pub fn channel_result(plan: &ChannelPlan, response: &ChannelResponse) -> Value {
     })
 }
 
-/// 供测试与诊断复用：按给定十六进制文本解析通道 body。
+/// 供测试与诊断复用，按给定十六进制文本解析通道 body。
 pub fn channel_body_from_hex(text: &str) -> Result<Vec<u8>> {
     parse_hex_bytes(text)
 }

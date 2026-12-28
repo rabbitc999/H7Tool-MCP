@@ -506,7 +506,7 @@ fn test_advanced() -> Result<()> {
         "RTT descriptor overflow accepted",
     )?;
 
-    // 假目标：8 字节环，从偏移 6 读取，先取尾部 2 字节，再取头部 3 字节。
+    // 构造假目标，使用 8 字节环并从偏移 6 读取，先取尾部 2 字节，再取头部 3 字节。
     let consume_executed = std::rc::Rc::new(std::cell::Cell::new(false));
     let current_offset = std::rc::Rc::new(std::cell::Cell::new(6u32));
     let memory_calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::<(u32, i32)>::new()));
@@ -624,7 +624,7 @@ fn test_advanced() -> Result<()> {
 
 // ---- 固件诊断解析与 0x66 通道回归（第 3 组） ----
 
-/// 辅助：构造一帧带合法 CRC 的 function 0x66 响应。
+/// 辅助函数，构造一帧带合法 CRC 的 function 0x66 响应。
 fn channel_response_frame(channel: u16, field_a: u32, status: u8, payload: &[u8]) -> Vec<u8> {
     let mut frame = vec![1, 0x66, (channel >> 8) as u8, (channel & 0xFF) as u8];
     frame.push((field_a >> 24) as u8);
@@ -729,7 +729,7 @@ fn test_firmware() -> Result<()> {
         "Oversized channel length accepted",
     )?;
 
-    // 响应解析：D 类带 payload、ACK-only、DAP 通道、CRC 与长度校验。
+    // 响应解析覆盖 D 类带 payload、ACK-only、DAP 通道、CRC 与长度校验。
     let payload = [0xAA, 0xBB, 0xCC];
     let response_frame = channel_response_frame(0, 0x1000_0000, 0, &payload);
     let parsed = parse_channel_response(&response_frame)?;

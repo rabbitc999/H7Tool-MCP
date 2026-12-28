@@ -1,12 +1,12 @@
 # H7-TOOL MCP
 
-用 Rust 实现的 H7-TOOL MCP（Model Context Protocol）服务：通过 USB HID 将 H7-TOOL 调试器接入 Codex 等 MCP 客户端，提供目标识别、内存读取、UART/CAN/I²C/SPI、SEGGER RTT，以及固件 V2.34 新增的硬件信息/模拟量读取、SWD DAP 只读查询与 function 0x66 数据通道事务。
+用 Rust 实现的 H7-TOOL MCP 服务，通过 USB HID 将 H7-TOOL 调试器接入 Codex 等 MCP 客户端，提供目标识别、内存读取、UART/CAN/I²C/SPI、SEGGER RTT，以及固件 V2.34 新增的硬件信息/模拟量读取、SWD DAP 只读查询与 function 0x66 数据通道事务。
 
-- 当前版本：**0.3.0**（crate `h7tool-mcp`，二进制 `h7tool_mcp.exe`）
-- 参考版本：官方 PC **V2.3.4**、固件 **APP V2.34 / BOOT V2.06 / EMMC V2.33**
-- 默认目标配置：**STM32H743**（`config.json`）
-- 传输：Windows SetupAPI + HID（VID `0xC251` / PID `0xF00A`，接口 `MI_02`，报告 1025 字节，OVERLAPPED 异步 I/O）
-- 协议：JSON-RPC 2.0 over stdio（逐行 JSON 与 `Content-Length` 帧均支持）
+- 当前版本为 **0.3.0**（crate `h7tool-mcp`，二进制 `h7tool_mcp.exe`）
+- 参考版本为官方 PC **V2.3.4**、固件 **APP V2.34 / BOOT V2.06 / EMMC V2.33**
+- 默认目标配置使用 **STM32H743**（`config.json`）
+- 传输层使用 Windows SetupAPI + HID（VID `0xC251` / PID `0xF00A`，接口 `MI_02`，报告 1025 字节，OVERLAPPED 异步 I/O）
+- 协议为 JSON-RPC 2.0 over stdio（逐行 JSON 与 `Content-Length` 帧均支持）
 
 ## 环境要求
 
@@ -33,9 +33,9 @@ python .\verify_protocol.py --executable .\target\debug\h7tool_mcp.exe
 .\target\release\h7tool_mcp.exe --config .\config.json
 ```
 
-不指定动作时进入 MCP stdio 服务。**建议始终显式传入 `--config`**：默认查找可执行文件同目录的 `config.json`；显式指定的文件不存在时程序以状态码 2 退出，并在 stderr 输出 JSON 错误。
+不指定动作时进入 MCP stdio 服务。**建议始终显式传入 `--config`**，因为默认查找可执行文件同目录的 `config.json`；显式指定的文件不存在时程序以状态码 2 退出，并在 stderr 输出 JSON 错误。
 
-支持 `mcpServers` 格式的客户端可这样配置（路径替换为实际绝对路径）：
+支持 `mcpServers` 格式的客户端可按下面方式配置（路径替换为实际绝对路径）。
 
 ```json
 {
@@ -48,7 +48,7 @@ python .\verify_protocol.py --executable .\target\debug\h7tool_mcp.exe
 }
 ```
 
-Codex 命令行注册示例：
+Codex 命令行注册示例如下。
 
 ```powershell
 codex mcp add h7tool -- D:/Desktop/Workspace/H7Tool-MCP/target/release/h7tool_mcp.exe --config D:/Desktop/Workspace/H7Tool-MCP/config.json
@@ -56,13 +56,13 @@ codex mcp add h7tool -- D:/Desktop/Workspace/H7Tool-MCP/target/release/h7tool_mc
 
 ## AI Skill 与 DSH / MCP 插件
 
-仓库按 Lepus 的插件组织方式提供一份 Skill 和两套插件：
+仓库按 Lepus 的插件组织方式提供一份 Skill 和两套插件。
 
-- `skills/h7tool-hardware/SKILL.md`：指导 AI 先只读确认连接、再用最小必要动作操作 H7-TOOL 的 Skill，包含工具速查、`dry_run` 流程、副作用边界与结果判读。Skill 的权威源文件是这一份。
-- `plugins/mcp-h7tool/`：标准 MCP stdio 包装器。`server.mjs` 转发 14 个工具到内置的 `h7tool_mcp.exe`，并通过 `resources/list` / `resources/read` 暴露 `h7tool://skill/h7tool-hardware`。详见 [`plugins/mcp-h7tool/README.md`](plugins/mcp-h7tool/README.md)。
-- `plugins/dsh-h7tool/`：DeepSeek Harness 插件。内嵌 `h7tool-hardware` Skill 与 14 个 host-plane 工具（经 `h7tool_mcp.exe --call` 转发），自带默认配置，安装后不依赖仓库路径或 `PATH`。详见 [`plugins/dsh-h7tool/README.md`](plugins/dsh-h7tool/README.md)。
+- `skills/h7tool-hardware/SKILL.md` 是指导 AI 先只读确认连接、再用最小必要动作操作 H7-TOOL 的 Skill，包含工具速查、`dry_run` 流程、副作用边界与结果判读。权威源文件为这一份。
+- `plugins/mcp-h7tool/` 提供标准 MCP stdio 包装器。`server.mjs` 转发 14 个工具到内置的 `h7tool_mcp.exe`，并通过 `resources/list` / `resources/read` 暴露 `h7tool://skill/h7tool-hardware`。详见 [`plugins/mcp-h7tool/README.md`](plugins/mcp-h7tool/README.md)。
+- `plugins/dsh-h7tool/` 提供 DeepSeek Harness 插件。它内嵌 `h7tool-hardware` Skill 与 14 个 host-plane 工具（经 `h7tool_mcp.exe --call` 转发），自带默认配置，安装后不依赖仓库路径或 `PATH`。详见 [`plugins/dsh-h7tool/README.md`](plugins/dsh-h7tool/README.md)。
 
-打包与验证（两个插件均需先把可执行文件复制到各自的 `bin/`）：
+打包与验证时，两个插件均需先把可执行文件复制到各自的 `bin/` 目录。
 
 ```powershell
 cargo build --release
@@ -83,7 +83,7 @@ node --test plugins/dsh-h7tool/test/plugin.test.mjs
 | `--probe-h7tool` | 调用 `tool_status` 读取调试器状态 |
 | `--target-probe` | 调用 `target_probe` |
 | `--call TOOL --arguments JSON` | 直接调用一个 MCP 工具并输出缩进 JSON |
-| `--lua-file PATH` | 本地调试入口：上传 1..1005 字节 Lua 脚本并打印原始诊断输出（不是 MCP 工具） |
+| `--lua-file PATH` | 本地调试入口，上传 1..1005 字节 Lua 脚本并打印原始诊断输出（不是 MCP 工具） |
 | `--self-test` | 运行内置纯本地回归测试 |
 | `--help` | 显示用法 |
 
@@ -97,9 +97,9 @@ node --test plugins/dsh-h7tool/test/plugin.test.mjs
 | `read_memory` | 0x64 + 0x61 | 通过 `pg_init`/`pg_read_mem` 读取目标内存；默认上限 1024 字节 |
 | `target_probe` | 0x64 + 0x61 | 读取配置指定的 IDCODE、CPUID、UID 并推断 `connected` |
 | `target_identity` | 0x64 + 0x61 | 与 `target_probe` 共用探测脚本，返回身份信息 |
-| `device_info` | 0x64 + 0x61 | **V2.34 新增**：只读调用 `get_hard_info`/`get_tvcc`/`read_analog(0..9)`/`read_adc(0..9)`/`get_lua_stack_top` |
-| `swd_status` | 0x64 + 0x61 | **V2.34 新增**：只读调用 `swd_CheckDAP` 与 `pg_swd("RDP"/"RAP", 0)` |
-| `channel_transact` | function 0x66 | **V2.34 新增**：单次数据通道收发；支持 `dry_run` |
+| `device_info` | 0x64 + 0x61 | **V2.34 新增**，只读调用 `get_hard_info`/`get_tvcc`/`read_analog(0..9)`/`read_adc(0..9)`/`get_lua_stack_top` |
+| `swd_status` | 0x64 + 0x61 | **V2.34 新增**，只读调用 `swd_CheckDAP` 与 `pg_swd("RDP"/"RAP", 0)` |
+| `channel_transact` | function 0x66 | **V2.34 新增**，单次数据通道收发；支持 `dry_run` |
 | `uart_transact` | 0x64 + 0x61 | 配置 UART（通道 1..8）、可选发送、限时接收；支持 `dry_run` |
 | `can_transact` | 0x64 + 0x61 | 打开 CAN/CAN-FD 并发 1..100 帧；支持 `dry_run` |
 | `i2c_transact` | 0x64 + 0x61 | 7 位地址扫描或一次有界写/读；支持 `dry_run` |
@@ -110,9 +110,9 @@ node --test plugins/dsh-h7tool/test/plugin.test.mjs
 
 ### `channel_transact`（function 0x66）
 
-- 请求帧：`01 66 ch(u16 BE) fieldA(u32 BE) len(u32 BE) [body] CRC16(LE)`，CRC 为 Modbus CRC-16（初值 `0xFFFF`、多项式 `0xA001`，低字节在前）。
+- 请求帧格式为 `01 66 ch(u16 BE) fieldA(u32 BE) len(u32 BE) [body] CRC16(LE)`，CRC 为 Modbus CRC-16（初值 `0xFFFF`、多项式 `0xA001`，低字节在前）。
 - 只有 Upload 类通道（`2`、`3`、`0x212`、`0x213`）与 DAP 通道（`0x300`）携带内联 body，且 `length` 必须等于 body 字节数；Download 类（`0`、`1`、`0x100`–`0x102`、`0x201`、`0x203`、`0x204`、`0x210`、`0x211`）与 Control 类（`0x200`、`0x202`）不允许 body，`length` 仅声明期望读取长度。
-- 响应帧：`01 66 ch fieldA len status payload[len] CRC`。ACK-only 通道（`2`、`3`、`0x200`、`0x202`）恒为 15 字节；`0x300` payload 上限 `0x600`，其余通道 `0x3FF0`。
+- 响应帧格式为 `01 66 ch fieldA len status payload[len] CRC`。ACK-only 通道（`2`、`3`、`0x200`、`0x202`）恒为 15 字节；`0x300` payload 上限 `0x600`，其余通道 `0x3FF0`。
 - 接收侧支持跨多份 HID 报告重组、`0xc8` 6 字节长帧前缀与多帧粘包；请求限制在单条 1024 字节 HID 报告内（body ≤ 1010 字节，`0x300` body ≤ 512 字节），不尝试固件未验证的多报告发送分片。
 - `field_a` 为 PC 侧主机缓冲区地址 cookie，固件通常原样回显但不会解引用；实测 `0x300` 响应帧的 `fieldA` 为 0。返回结果中的 `field_a_match` 仅提示是否一致。
 - **仅通道 `0x300`（DAP 控制台文本交换）已在真机验证**，其余通道语义与副作用未实测，调用前请先 `dry_run`。`0x212`/`0x213` 无响应分帧文档会被拒绝；`0x69` 为内部吞吐压测帧，不暴露。
@@ -158,20 +158,20 @@ node --test plugins/dsh-h7tool/test/plugin.test.mjs
 
 ## 实机验证（2026-12-28，APP V2.34 / BOOT V2.06 / EMMC V2.33）
 
-- `--probe-h7tool`（`tool_status`）：`hardware_model=1873`、`app_version=2.34`、UID `002B00223131510339333437`，测量值正常。
-- `device_info`：`ok=true`，`hard_info=[17033,1,320,240,0]`、`tvcc_v=5`，10 路 `analog`（TVCC≈4.98V、NTC≈13.4kΩ、USB 5V≈4.86V 等）与 10 路 `adc` 全部返回。
-- `swd_status`：当前未接目标，`dap_code_hex=0xFFFFFFFF`、`dap_connected=false`、`rdp_value_hex=0x40D00000`、`rap_value_hex=0x000040D0`、`re=0`、`ok=false`，符合预期。
-- `channel_transact` 通道 `0x300`：`pg_init()` 与 `pg_read_mem(0xE000ED00,4)` 两次请求均收到合法 0x66 响应（`status=0`、`declared_length=1`、payload `FF`），调用后 `tool_status` 仍正常。
+- `--probe-h7tool`（`tool_status`）返回 `hardware_model=1873`、`app_version=2.34`、UID `002B00223131510339333437`，测量值正常。
+- `device_info` 返回 `ok=true`，`hard_info=[17033,1,320,240,0]`、`tvcc_v=5`，10 路 `analog`（TVCC≈4.98V、NTC≈13.4kΩ、USB 5V≈4.86V 等）与 10 路 `adc` 全部返回。
+- `swd_status` 在未接目标时返回，`dap_code_hex=0xFFFFFFFF`、`dap_connected=false`、`rdp_value_hex=0x40D00000`、`rap_value_hex=0x000040D0`、`re=0`、`ok=false`，符合预期。
+- `channel_transact` 通道 `0x300` 的 `pg_init()` 与 `pg_read_mem(0xE000ED00,4)` 两次请求均收到合法 0x66 响应（`status=0`、`declared_length=1`、payload `FF`），调用后 `tool_status` 仍正常。
 - UART/CAN/I²C/SPI/RTT 在 V2.34 下仅确认 `_G` 中相关 Lua 函数存在（`uart_recive`、`can_bus`、`i2c_bus`、`spi_bus` 等），本轮未做实机总线收发。
 
 ## 限制与安全提示
 
-- **MCP 不暴露危险或未验证的 Lua API**：不提供 `esp32_at`、`pg_enter_debug`、`pg_detect_ic`、`qspi_readid`、`i2c_sniff`、`read_bus`、`save_param`、`gpio_pwm_out`、`irq_ctrl`、`pg_reset_pin` 等函数。探测期间曾因无参调用这批函数导致固件阻塞约 15 分钟（全部 HID 请求超时），后自行恢复；若设备再次无响应，请重新插拔 USB 或断电重启。
+- **MCP 不暴露危险或未验证的 Lua API**，不提供 `esp32_at`、`pg_enter_debug`、`pg_detect_ic`、`qspi_readid`、`i2c_sniff`、`read_bus`、`save_param`、`gpio_pwm_out`、`irq_ctrl`、`pg_reset_pin` 等函数。探测期间曾因无参调用这批函数导致固件阻塞约 15 分钟（全部 HID 请求超时），后自行恢复；若设备再次无响应，请重新插拔 USB 或断电重启。
 - `channel_transact` 的 0x66 协议来自 PC 2.3.4 静态逆向，仅 `0x300` 真机验证；其余通道需要固件处于对应状态机才可能应答，并可能有副作用（烧录、显示缓存、文件写入等）。
 - CAN/UART/RTT 助手在 PC 2.3.4 中“不经 Lua 小程序”的高速直传具体通道尚未定位；本服务现有总线工具仍走 0x64 上传 Lua 脚本 + 0x61 打印轮询的兼容路径。
 - 无目标时 `pg_read_uid` 可能返回 `re=1` 与固定占位 UID，不能只信其 `re`；请结合 `swd_status` 的 `dap_connected` 判断。
 - 单条 HID 报告内 Lua 脚本最多 1005 字节（16 字节帧头 + 1 字节 NUL + 2 字节 CRC）；超长会被拒绝而非截断。
-- 设备路径需独占：官方上位机运行时会占用 HID 接口。
+- 设备路径需要独占，官方上位机运行时会占用 HID 接口。
 
 ## 目录结构
 
@@ -192,7 +192,7 @@ H7Tool-MCP/
 │   ├── schemas.rs              9 个核心工具 schema + 内嵌 advancedtools.json
 │   ├── server.rs               JSON-RPC 分派、stdio 帧循环、工具执行
 │   └── selftest.rs             内置回归测试（--self-test）
-├── tests/protocol_and_safety.rs  集成测试：自测通过、畸形输入无 panic、stdio 帧错误
+├── tests/protocol_and_safety.rs  集成测试（自测通过、畸形输入无 panic、stdio 帧错误）
 ├── skills/h7tool-hardware/     AI Skill（SKILL.md 与 agents/openai.yaml）
 ├── plugins/
 │   ├── dsh-h7tool/             DeepSeek Harness 插件（内嵌 Skill + 14 工具 + 可执行文件）
@@ -201,14 +201,14 @@ H7Tool-MCP/
 ├── verify_protocol.py          stdio 协议与 dry-run 验证脚本
 ├── config.json                 适配器、目标与 RTT 配置
 ├── README.md                   本文件
-└── LICENSE                     GNU GPL v3
+└── LICENSE                     MIT
 ```
 
 ## 更新记录
 
 ### 0.3.0（2026-12-28）
 
-- 新增 function 0x66 数据通道支持：通道分类、请求帧构造（`0x42bfe8` 语义）、响应解析（`0x4460b8` 语义）、流长度判定（`0x444eb4`/`0x4453ec` 语义）、跨报告/`0xc8` 前缀/粘包重组（`0x4468a4`/`0x4459f8` 语义）。
+- 新增 function 0x66 数据通道支持，包括通道分类、请求帧构造（`0x42bfe8` 语义）、响应解析（`0x4460b8` 语义）、流长度判定（`0x444eb4`/`0x4453ec` 语义）、跨报告/`0xc8` 前缀/粘包重组（`0x4468a4`/`0x4459f8` 语义）。
 - 新增工具 `channel_transact`、`device_info`、`swd_status`，工具总数 11 → 14。
 - `run_lua_script` 过滤固件 `[WiFi]` 启动噪声行；`tool_status` 的 `register_map` 更新为 V2.34 验证说明。
 - 新增 0x66 帧、流重组、V2.34 Lua 解析回归测试与 `verify_protocol.py` 0x66 干跑检查。
@@ -220,4 +220,4 @@ H7Tool-MCP/
 
 ## 许可证
 
-GPL-3.0-or-later，见 [LICENSE](LICENSE)。
+MIT，见 [LICENSE](LICENSE)。

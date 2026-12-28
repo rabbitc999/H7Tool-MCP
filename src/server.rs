@@ -124,7 +124,7 @@ impl H7ToolMcpServer {
         validate_tool_arguments(name, arguments)?;
 
         // ---------------------------------------------------------------
-        // 分支 A：bridge_status —— 只枚举 HID 接口，不打开通信会话
+        // 分支 A 处理 bridge_status，只枚举 HID 接口而不打开通信会话
         // ---------------------------------------------------------------
         if name == "bridge_status" {
             return Ok(json!({
@@ -136,7 +136,7 @@ impl H7ToolMcpServer {
         }
 
         // ---------------------------------------------------------------
-        // 分支 B：固件 V2.34 只读 Lua API（device_info / swd_status）
+        // 分支 B 处理固件 V2.34 只读 Lua API（device_info / swd_status）
         // 每次调用新建 HID 会话，脚本只包含只读函数。
         // ---------------------------------------------------------------
         if name == "device_info" || name == "swd_status" {
@@ -172,7 +172,7 @@ impl H7ToolMcpServer {
         }
 
         // ---------------------------------------------------------------
-        // 分支 C：function 0x66 数据通道
+        // 分支 C 处理 function 0x66 数据通道
         // dry_run 在打开 HID 之前返回编码后的请求帧；其余情况执行单次事务。
         // ---------------------------------------------------------------
         if name == "channel_transact" {
@@ -188,7 +188,7 @@ impl H7ToolMcpServer {
         }
 
         // ---------------------------------------------------------------
-        // 分支 D：高级总线与 RTT（Lua 0x64 + 0x61 兼容路径）
+        // 分支 D 处理高级总线与 RTT（Lua 0x64 + 0x61 兼容路径）
         // 共享延迟创建的传输会话；dry_run 绝不打开 HID。
         // ---------------------------------------------------------------
         if matches!(
@@ -258,7 +258,7 @@ impl H7ToolMcpServer {
         }
 
         // ---------------------------------------------------------------
-        // 分支 E：其余核心工具（tool_status / tool_registers / read_memory /
+        // 分支 E 处理其余核心工具（tool_status / tool_registers / read_memory /
         // target_probe / target_identity），均需打开 HID 会话。
         // ---------------------------------------------------------------
         if !matches!(
@@ -270,7 +270,7 @@ impl H7ToolMcpServer {
         let adapter = optional_section(&self.config, "adapter")?;
         let unit = bounded_integer(adapter, "unit_id", 1, 0, 255)?;
 
-        // tool_registers：读取指定范围的保持寄存器（function 0x03）。
+        // tool_registers 读取指定范围的保持寄存器（function 0x03）。
         if name == "tool_registers" {
             let address = parse_address(object_field(arguments, "address")?)?;
             if address > 65535 {
@@ -292,7 +292,7 @@ impl H7ToolMcpServer {
             }));
         }
 
-        // tool_status：0..12 为身份寄存器，12..32 为 20 个模拟量寄存器。
+        // tool_status 中 0..12 为身份寄存器，12..32 为 20 个模拟量寄存器。
         if name == "tool_status" {
             let transport = HidTransport::new(&self.config)?;
             let identity = transport.read_holding_registers(0, 12, unit)?;
@@ -330,7 +330,7 @@ impl H7ToolMcpServer {
             }
             let hardware_model = get_id(6)?;
             let app_version_raw = get_id(7)?;
-            // 固件版本采用 BCD 风格编码：高字节为主版本，低字节高/低半字节为次版本与修订号。
+            // 固件版本采用 BCD 风格编码，高字节为主版本，低字节高/低半字节为次版本与修订号。
             let app_version = format!(
                 "{}.{}{}",
                 app_version_raw >> 8,
@@ -355,7 +355,7 @@ impl H7ToolMcpServer {
             }));
         }
 
-        // read_memory：生成 pg_init/pg_read_mem 诊断脚本，经 0x64 上传并由 0x61 回收文本。
+        // read_memory 生成 pg_init/pg_read_mem 诊断脚本，经 0x64 上传并由 0x61 回收文本。
         if name == "read_memory" {
             let address = parse_address(object_field(arguments, "address")?)?;
             let limits = optional_section(&self.config, "limits")?;

@@ -49,7 +49,7 @@ fn next_argument(args: &mut impl Iterator<Item = OsString>) -> Result<String> {
 /// # Errors
 /// 命令行参数非法、配置文件缺失或不可解析、工具调用/硬件通信失败时返回 `BridgeError`。
 fn run() -> Result<u8> {
-    // 第 1 段：解析命令行。默认配置与可执行文件同目录；客户端应显式传入 --config。
+    // 第 1 段 解析命令行。默认配置与可执行文件同目录；客户端应显式传入 --config。
     let executable = env::current_exe()?;
     let mut config_path = executable
         .parent()
@@ -99,7 +99,7 @@ fn run() -> Result<u8> {
         }
     }
 
-    // 第 2 段：--self-test 不加载配置、不接触硬件，直接运行内置回归。
+    // 第 2 段 --self-test 不加载配置、不接触硬件，直接运行内置回归。
     if action == "--self-test" {
         run_self_tests()?;
         println!(
@@ -109,7 +109,7 @@ fn run() -> Result<u8> {
         return Ok(0);
     }
 
-    // 第 3 段：加载配置并创建服务实例；显式指定的配置必须存在。
+    // 第 3 段 加载配置并创建服务实例；显式指定的配置必须存在。
     if explicit_config && !config_path.exists() {
         return Err(BridgeError::new(format!(
             "Config file does not exist: {}",
@@ -124,7 +124,7 @@ fn run() -> Result<u8> {
     };
     let server = H7ToolMcpServer::new(config.clone(), config_path)?;
 
-    // 第 4 段：按动作执行只读枚举、单工具调用或 Lua 调试；结果统一打印为缩进 JSON。
+    // 第 4 段 按动作执行只读枚举、单工具调用或 Lua 调试；结果统一打印为缩进 JSON。
     if action == "--list-hid-devices" {
         println!(
             "{}",
@@ -162,13 +162,13 @@ fn run() -> Result<u8> {
         let arguments: Value = serde_json::from_str(&arguments_text)?;
         println!("{}", pretty_json(&server.call_tool(&tool, &arguments)?)?);
     } else {
-        // 第 5 段：无动作时阻塞运行 MCP stdio 循环，直到 stdin 结束。
+        // 第 5 段 无动作时阻塞运行 MCP stdio 循环，直到 stdin 结束。
         serve_stdio(&server)?;
     }
     Ok(0)
 }
 
-/// 程序入口：将 `run` 返回的错误序列化为 stderr JSON，并以状态码 2 退出。
+/// 程序入口会将 `run` 返回的错误序列化为 stderr JSON，并以状态码 2 退出。
 fn main() -> ExitCode {
     match run() {
         Ok(code) => ExitCode::from(code),

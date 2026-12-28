@@ -3,7 +3,7 @@ name = "h7tool-mcp"
 version = "0.3.0"
 edition = "2021"
 description = "H7-TOOL MCP server written in Rust, using native Windows HID"
-license = "GPL-3.0-or-later"
+license = "MIT"
 
 [lib]
 name = "h7tool_mcp"

@@ -1,6 +1,6 @@
 //! 错误类型定义。
 //!
-//! 与 C++ 版 `BridgeError` 对齐：所有可预期的参数错误、设备错误、协议错误
+//! 与 C++ 版 `BridgeError` 对齐，所有可预期的参数错误、设备错误、协议错误
 //! 都收敛到同一类型，由 MCP 层转换为 `isError=true` 的 text content，
 //! 或由 CLI 层转换为 stderr 上的 JSON 并以状态码 2 退出。
 

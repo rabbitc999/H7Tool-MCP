@@ -1,15 +1,11 @@
 #!/usr/bin/env node
 // Generate lib/skill-content.js and lib/tool-definitions.js for dsh-h7tool.
 //
-// Run from the plugin directory:
-//   node scripts/build.mjs
-//
-// Inputs:
-// - repository skills/h7tool-hardware/SKILL.md (single source of truth)
-// - a built h7tool_mcp executable, queried through MCP tools/list
-//
-// Generated modules are committed so installing the plugin never needs a
-// build step; regenerate them after editing the skill or tool schemas.
+// Run `node scripts/build.mjs` from the plugin directory. The script reads
+// repository skills/h7tool-hardware/SKILL.md (single source of truth) and a built
+// h7tool_mcp executable queried through MCP tools/list. Generated modules are
+// committed so installing the plugin never needs a build step; regenerate them
+// after editing the skill or tool schemas.
 
 import { spawnSync } from 'node:child_process'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
@@ -25,7 +21,7 @@ const skillPath = process.env.H7TOOL_SKILL_PATH
   ? resolve(process.env.H7TOOL_SKILL_PATH)
   : join(repoRoot, 'skills', 'h7tool-hardware', 'SKILL.md')
 
-// ---- 第 1 段：解析 Skill frontmatter 并拼装 DSH 集成说明 ----
+// ---- 第 1 段 解析 Skill frontmatter 并拼装 DSH 集成说明 ----
 const raw = await readFile(skillPath, 'utf8')
 const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw)
 if (!match) throw new Error(`${skillPath}: missing YAML frontmatter`)
@@ -37,14 +33,14 @@ if (!descriptionLine) throw new Error(`${skillPath}: frontmatter has no descript
 const description = descriptionLine.slice('description:'.length).trim().replace(/^["']|["']$/g, '')
 if (!description) throw new Error(`${skillPath}: frontmatter description is empty`)
 
-const integrationNote = `> 本 Skill 由 DeepSeek Harness 的 \`dsh-h7tool\` 插件注册。插件自带 H7-TOOL MCP 可执行文件（\`bin/h7tool_mcp.exe\`）与默认配置，不依赖仓库路径或系统 \`PATH\`。优先使用插件提供的 14 个工具，而不是自己拼 HID/Lua 命令：
+const integrationNote = `> 本 Skill 由 DeepSeek Harness 的 \`dsh-h7tool\` 插件注册。插件自带 H7-TOOL MCP 可执行文件（\`bin/h7tool_mcp.exe\`）与默认配置，不依赖仓库路径或系统 \`PATH\`。优先使用插件提供的 14 个工具，而不是自己拼 HID/Lua 命令。
 >
-> - \`bridge_status\` / \`tool_status\`：先只读确认 HID 桥接与调试器状态。
-> - \`device_info\` / \`swd_status\`：只读读取 V2.34 硬件信息、模拟量与 SWD DAP 状态。
-> - \`read_memory\` / \`target_probe\` / \`target_identity\`：读取有界目标内存与身份信息。
-> - \`uart_transact\` / \`can_transact\` / \`i2c_transact\` / \`spi_transact\` / \`rtt_read\`：总线与 RTT 操作；总线工具先传 \`dry_run=true\`。
-> - \`channel_transact\`：function 0x66 数据通道；先 \`dry_run=true\`，仅 \`0x300\` 已真机验证。
-> - \`tool_registers\`：读取 1..60 个保持寄存器。
+> - \`bridge_status\` 与 \`tool_status\` 用于先只读确认 HID 桥接和调试器状态。
+> - \`device_info\` 与 \`swd_status\` 只读读取 V2.34 硬件信息、模拟量与 SWD DAP 状态。
+> - \`read_memory\`、\`target_probe\` 与 \`target_identity\` 读取有界目标内存和身份信息。
+> - \`uart_transact\`、\`can_transact\`、\`i2c_transact\`、\`spi_transact\` 与 \`rtt_read\` 用于总线与 RTT 操作；总线工具先传 \`dry_run=true\`。
+> - \`channel_transact\` 访问 function 0x66 数据通道；先传 \`dry_run=true\`，仅 \`0x300\` 已真机验证。
+> - \`tool_registers\` 读取 1..60 个保持寄存器。
 >
 > 除 \`bridge_status\` 与 \`dry_run=true\` 外，实际调用会打开 HID；调用前关闭官方 H7-TOOL 上位机。Skill 源文件为 \`skills/h7tool-hardware/SKILL.md\`。
 
@@ -52,7 +48,7 @@ const integrationNote = `> 本 Skill 由 DeepSeek Harness 的 \`dsh-h7tool\` 插
 
 const content = integrationNote + body.trim() + '\n'
 
-// ---- 第 2 段：写入 lib/skill-content.js（由插件入口直接 import） ----
+// ---- 第 2 段 写入 lib/skill-content.js（由插件入口直接 import） ----
 await mkdir(join(pluginRoot, 'lib'), { recursive: true })
 await writeFile(
   join(pluginRoot, 'lib', 'skill-content.js'),
@@ -60,7 +56,7 @@ await writeFile(
   'utf8',
 )
 
-// ---- 第 3 段：查询 tools/list 并写入 lib/tool-definitions.js ----
+// ---- 第 3 段 查询 tools/list 并写入 lib/tool-definitions.js ----
 const binary = await locateBinary()
 const tools = await queryTools(binary, join(repoRoot, 'config.json'))
 await writeFile(
@@ -108,7 +104,8 @@ async function queryTools(executable, config) {
 }
 
 /**
- * 依次查找可执行文件：环境变量 → 已打包 bin/ → 仓库 release/debug → 仓库根 → PATH。
+ * 依次按环境变量 → 已打包 bin/ → 仓库 release/debug → 仓库根 → PATH
+ * 的顺序查找可执行文件。
  *
  * @returns {Promise<string>} 首个存在的 `h7tool_mcp` 可执行文件路径。
  * @throws {Error} 显式环境变量指向缺失文件或全部候选都不存在时抛出。

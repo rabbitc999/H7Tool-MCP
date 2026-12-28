@@ -157,7 +157,7 @@ pub fn enumerate_hid_devices(config: &Value) -> Result<Vec<HidDeviceInfo>> {
     let _list = DeviceInfoList(info);
     let mut found = Vec::new();
 
-    // ---- 枚举阶段：逐个设备接口读取路径、VID/PID、序列号与报告长度 ----
+    // ---- 枚举阶段，逐个设备接口读取路径、VID/PID、序列号与报告长度 ----
     for index in 0u32.. {
         let mut interface_data = SP_DEVICE_INTERFACE_DATA {
             cbSize: size_of::<SP_DEVICE_INTERFACE_DATA>() as u32,
@@ -389,7 +389,7 @@ impl HidTransport {
 
     /// 通过 OVERLAPPED 执行有超时的 HID 读写。
     ///
-    /// 流程分三段：先异步发起 `ReadFile`/`WriteFile`；若返回
+    /// 流程分三段进行，先异步发起 `ReadFile`/`WriteFile`；若返回
     /// `ERROR_IO_PENDING` 再等待事件并取消超时请求；最后用
     /// `GetOverlappedResult` 收敛实际传输字节数。
     ///
@@ -567,7 +567,7 @@ impl HidTransport {
     /// 只有同时收到 0x64 ACK 与成对输出标记才返回成功；ACK 不等于执行成功。
     /// 通道 2/3 携带二进制状态与 UART 监视数据，绝不进入文本解析。
     ///
-    /// 交互分为三阶段：0x64 上传脚本、每 20 ms 发送 0x61 轮询打印、
+    /// 交互分为三阶段，依次为 0x64 上传脚本、每 20 ms 发送 0x61 轮询打印、
     /// 用 [`PrintFrameAssembler`] 重组通道 0 的文本片段并检查起止标记。
     ///
     /// # Arguments
@@ -591,7 +591,7 @@ impl HidTransport {
         }
         unsafe { HidD_FlushQueue(self.handle.0) };
 
-        // ---- 0x64 上传：帧头 16 字节固定为 unit/report/通道/长度/参数/发送长度 ----
+        // ---- 0x64 上传阶段，帧头 16 字节固定为 unit/report/通道/长度/参数/发送长度 ----
         // 随后是脚本字节与结尾 NUL，再追加 Modbus CRC。
         let script_bytes = script.len() + 1;
         let mut request = vec![1, 0x64, 0, 0];
@@ -615,7 +615,7 @@ impl HidTransport {
         let deadline = Instant::now() + Duration::from_millis(budget as u64);
         let mut next_poll = Instant::now();
 
-        // ---- 轮询阶段：未在重组中时每 20 ms 发送 0x61 拉取打印数据 ----
+        // ---- 轮询阶段，未在重组中时每 20 ms 发送 0x61 拉取打印数据 ----
         while Instant::now() < deadline {
             if !assembler.pending() && Instant::now() >= next_poll {
                 let mut poll = vec![1, 0x61, 0, 0, 0, 0, 0x02, 0, 0, 0, 0, 0, 0, 0];
@@ -627,7 +627,7 @@ impl HidTransport {
             if report.is_empty() {
                 continue;
             }
-            // ---- 接收阶段：先校验 19 字节 0x64 ACK，再交给 0x61 重组器 ----
+            // ---- 接收阶段，先校验 19 字节 0x64 ACK，再交给 0x61 重组器 ----
             if !assembler.pending()
                 && report.len() >= 19
                 && report.first() == Some(&1)
@@ -705,7 +705,7 @@ impl HidTransport {
         unsafe { HidD_FlushQueue(self.handle.0) };
         self.send_frame(frame)?;
 
-        // ---- 响应阶段：清空队列后发送请求，流式重组并匹配同通道 0x66 响应 ----
+        // ---- 响应阶段，清空队列后发送请求，流式重组并匹配同通道 0x66 响应 ----
         let mut decoder = ChannelStreamDecoder::new();
         let deadline = Instant::now() + Duration::from_millis(budget as u64);
         while Instant::now() < deadline {

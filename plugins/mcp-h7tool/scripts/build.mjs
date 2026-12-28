@@ -1,14 +1,10 @@
 #!/usr/bin/env node
 // Regenerate the embedded skill and tool schemas for mcp-h7tool.
 //
-// Run from the plugin directory:
-//   node scripts/build.mjs
-//
-// Inputs:
-// - repository skills/h7tool-hardware/SKILL.md (single source of truth)
-// - a built h7tool_mcp executable, queried through MCP tools/list
-//
-// Outputs (committed so installing never requires a build step):
+// Run `node scripts/build.mjs` from the plugin directory. The script reads
+// repository skills/h7tool-hardware/SKILL.md (single source of truth) and a built
+// h7tool_mcp executable queried through MCP tools/list. It writes the following
+// committed files so installing never requires a build step.
 // - skill-source/SKILL.md (verbatim copy)
 // - generated/skill-content.mjs
 // - generated/tool-definitions.mjs
@@ -27,7 +23,7 @@ const skillPath = process.env.H7TOOL_SKILL_PATH
   ? resolve(process.env.H7TOOL_SKILL_PATH)
   : join(repoRoot, 'skills', 'h7tool-hardware', 'SKILL.md')
 
-// ---- 第 1 段：复制 Skill 原文并解析 YAML frontmatter ----
+// ---- 第 1 段 复制 Skill 原文并解析 YAML frontmatter ----
 // skill-source/SKILL.md 保留完整原文；generated 模块仅导出 description 与正文。
 await mkdir(join(pluginRoot, 'skill-source'), { recursive: true })
 await copyFile(skillPath, join(pluginRoot, 'skill-source', 'SKILL.md'))
@@ -43,7 +39,7 @@ const body = raw.slice(match[0].length).trim() + '\n'
 
 // 生成文件写入注释标记，避免被误认为手改源文件。
 
-// ---- 第 2 段：生成 Skill 内容模块 ----
+// ---- 第 2 段 生成 Skill 内容模块 ----
 await mkdir(join(pluginRoot, 'generated'), { recursive: true })
 await writeFile(
   join(pluginRoot, 'generated', 'skill-content.mjs'),
@@ -51,7 +47,7 @@ await writeFile(
   'utf8',
 )
 
-// ---- 第 3 段：查询 tools/list 并生成工具 schema 模块 ----
+// ---- 第 3 段 查询 tools/list 并生成工具 schema 模块 ----
 const binary = await locateBinary()
 const configPath = join(repoRoot, 'config.json')
 const tools = await queryTools(binary, configPath)
@@ -100,7 +96,8 @@ async function queryTools(executable, config) {
 }
 
 /**
- * 依次查找可执行文件：环境变量 → 已打包 bin/ → 仓库 release/debug → 仓库根 → PATH。
+ * 依次按环境变量 → 已打包 bin/ → 仓库 release/debug → 仓库根 → PATH
+ * 的顺序查找可执行文件。
  *
  * @returns {Promise<string>} 首个存在的 `h7tool_mcp` 可执行文件路径。
  * @throws {Error} 显式环境变量指向缺失文件或全部候选都不存在时抛出。

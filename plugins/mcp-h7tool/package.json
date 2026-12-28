@@ -2,6 +2,7 @@
   "name": "@h7tool/mcp-server",
   "version": "0.3.0",
   "private": true,
+  "license": "MIT",
   "description": "MCP stdio server for H7-TOOL hardware debugging, bundling the H7Tool MCP binary and the h7tool-hardware skill.",
   "type": "module",
   "bin": { "h7tool-mcp": "server.mjs" },

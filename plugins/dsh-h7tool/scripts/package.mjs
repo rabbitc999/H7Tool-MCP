@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// Prepare the installable dsh-h7tool plugin: regenerate the embedded skill and
-// tool schemas, copy the real h7tool_mcp executable and default config into
-// bin/, and write bin/binary.json metadata.
+// Prepare the installable dsh-h7tool plugin. The script regenerates the
+// embedded skill and tool schemas, copies the real h7tool_mcp executable and
+// default config into bin/, and writes bin/binary.json metadata.
 //
-// Run from the plugin directory:
-//   node scripts/package.mjs
+// Run the script from the plugin directory with `node scripts/package.mjs`.
 
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
@@ -12,7 +11,7 @@ import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// ---- 第 1 段：先运行构建脚本刷新 Skill 与工具 schema ----
+// ---- 第 1 段 先运行构建脚本刷新 Skill 与工具 schema ----
 const here = dirname(fileURLToPath(import.meta.url))
 const pluginRoot = resolve(here, '..')
 const repoRoot = resolve(pluginRoot, '..', '..')
@@ -20,7 +19,7 @@ const repoRoot = resolve(pluginRoot, '..', '..')
 const build = spawnSync(process.execPath, [join(here, 'build.mjs')], { stdio: 'inherit' })
 if (build.status !== 0) process.exit(build.status ?? 1)
 
-// ---- 第 2 段：复制真实可执行文件到 bin/（大小与 mtime 相同则复用） ----
+// ---- 第 2 段 复制真实可执行文件到 bin/（大小与 mtime 相同则复用） ----
 const source = await locateBinary()
 const sourceInfo = await stat(source)
 const binDir = join(pluginRoot, 'bin')
@@ -34,7 +33,7 @@ if (existing === undefined || existing.size !== sourceInfo.size || existing.mtim
 } else {
   console.log(`kept ${destination} (${formatBytes(existing.size)})`)
 }
-// ---- 第 3 段：复制默认配置并写入 binary.json 元数据 ----
+// ---- 第 3 段 复制默认配置并写入 binary.json 元数据 ----
 await copyFile(join(repoRoot, 'config.json'), join(binDir, 'config.json'))
 
 const binaryInfo = await stat(destination)

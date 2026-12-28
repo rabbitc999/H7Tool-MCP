@@ -14,7 +14,7 @@ use crate::protocol::{format_hex, format_hex_padded, trim_text, HID_PAYLOAD_SIZE
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 
-/// 0x64 上传帧开销：16 字节帧头 + 1 字节终止 NUL + 2 字节 CRC。
+/// 0x64 上传帧开销由 16 字节帧头、1 字节终止 NUL 与 2 字节 CRC 组成。
 const LUA_FRAME_OVERHEAD: usize = 19;
 
 /// 已校验的 Lua 请求；脚本始终包含成对输出标记。

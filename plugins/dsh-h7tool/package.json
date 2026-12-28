@@ -2,6 +2,7 @@
   "name": "H7-TOOL Hardware Assistance",
   "version": "0.3.0",
   "private": true,
+  "license": "MIT",
   "description": "DeepSeek Harness plugin that registers the h7tool-hardware skill and the 14 H7-TOOL MCP tools for hardware debugging.",
   "type": "module",
   "main": "lib/index.js",

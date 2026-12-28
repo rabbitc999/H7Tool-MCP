@@ -1,6 +1,6 @@
 //! H7-TOOL MCP 服务的 Rust 实现。
 //!
-//! 数据路径：`JSON-RPC -> server -> HidTransport -> function 0x03 / 0x64 / 0x61 / 0x66`。
+//! 数据路径为 `JSON-RPC -> server -> HidTransport -> function 0x03 / 0x64 / 0x61 / 0x66`。
 //! 兼容既有 C++ 版本的外部协议（stdio 逐行与 `Content-Length` 帧、CLI 选项、
 //! Lua 诊断输出格式与 RTT 消费语义），并针对固件 V2.34 新增 14 个 MCP 工具中的
 //! `device_info`、`swd_status` 与 function 0x66 `channel_transact`。
@@ -11,7 +11,7 @@
 //! 任何可能越界或键缺失的切片/字典索引；所有外部输入都经由 `Result` 校验。
 //! 仅 Windows HID FFI 模块内使用受控的 `unsafe` 块。
 //!
-//! 上述约束由以下 Cargo/clippy 组合强制检查：
+//! 上述约束由以下 Cargo/clippy 组合强制检查。
 //!
 //! ```text
 //! cargo clippy --all-targets -- -D warnings

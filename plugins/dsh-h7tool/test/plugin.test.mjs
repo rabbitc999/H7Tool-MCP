@@ -1,6 +1,6 @@
 // Registration and bundled-tool smoke tests for dsh-h7tool.
 //
-// Run from the plugin directory: node --test test/plugin.test.mjs
+// Run the suite from the plugin directory with `node --test test/plugin.test.mjs`.
 // The tool cases call the bundled executable with dry_run=true, so they never
 // open a HID device while still proving the package is self-contained.
 
@@ -15,7 +15,7 @@ const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = resolve(pluginRoot, '..', '..')
 const plugin = await import(pathToFileURL(join(pluginRoot, 'lib', 'index.js')).href)
 
-// ---- 测试辅助：最小 Cordis 上下文与工具查找 ----
+// ---- 测试辅助，最小 Cordis 上下文与工具查找 ----
 
 /**
  * 构造只记录注册结果的假 Cordis 上下文。

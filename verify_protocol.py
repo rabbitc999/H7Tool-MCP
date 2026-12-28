@@ -1,15 +1,15 @@
 """H7-TOOL MCP 协议回归验证脚本。
 
 本脚本不打开真实 HID 设备，只通过 stdin/stdout 与 ``h7tool_mcp.exe`` 的
-MCP stdio 服务交互，验证：
+MCP stdio 服务交互，覆盖以下验证项。
 
 1. 逐行 JSON、``Content-Length`` 帧、UTF-8、通知与 JSON-RPC 错误码；
 2. 14 个工具 schema、非法参数在执行前被拒绝；
 3. 四个总线工具的 ``dry_run`` 计划与 ``channel_transact`` 的 0x66 请求帧；
-4. 可选：与旧版 Python 参考实现生成的 Lua 脚本逐行对比（需显式传入
+4. 可选的参考对照，与旧版 Python 参考实现生成的 Lua 脚本逐行比较（需显式传入
    ``--reference``，默认跳过）。
 
-用法::
+运行示例。
 
     python verify_protocol.py --executable target/release/h7tool_mcp.exe
 """
@@ -92,7 +92,7 @@ def normalize(script):
     return re.sub(r"0x0*([0-9A-Fa-f]+)", lambda match: "0x" + match[1].upper(), script)
 
 
-# ---- 第 1 段：基础协议、通知、错误处理与范围限制 ----
+# ---- 第 1 段 基础协议、通知、错误处理与范围限制 ----
 
 
 def verify_protocol_basics(executable):
@@ -169,13 +169,13 @@ def verify_protocol_basics(executable):
     return responses
 
 
-# ---- 第 2 段：14 个工具 schema 与高级参数校验 ----
+# ---- 第 2 段 14 个工具 schema 与高级参数校验 ----
 
 
 def verify_schemas_and_dry_run(executable, responses):
     """检查 14 个工具 schema、四个总线 ``dry_run`` 计划与非法参数拒绝。
 
-    所有调用均不打开真实设备：``dry_run=true`` 只返回 Lua 计划；非法参数
+    所有调用均不打开真实设备，``dry_run=true`` 只返回 Lua 计划；非法参数
     应在执行前返回 ``isError=true``。
     """
     registered = {tool["name"]: tool for tool in responses[1]["result"]["tools"]}
@@ -186,7 +186,7 @@ def verify_schemas_and_dry_run(executable, responses):
     assert registered["device_info"]["inputSchema"]["properties"] == {}
     assert registered["swd_status"]["inputSchema"]["properties"] == {}
 
-    # 四个总线工具的 dry_run 只生成脚本：检查脚本字节数、单报告上限与模板占位符。
+    # 四个总线工具的 dry_run 只生成脚本，检查脚本字节数、单报告上限与模板占位符。
     for tool_name in ("uart_transact", "can_transact", "i2c_transact", "spi_transact"):
         response, plan = call_tool(executable, tool_name, {"dry_run": True})
         assert not response["isError"], plan
@@ -194,7 +194,7 @@ def verify_schemas_and_dry_run(executable, responses):
         assert plan["script_bytes"] + 19 <= 1024
         assert "${" not in plan["script"]
 
-    # 非法参数表：覆盖类型错误、未知字段、范围越界、互斥参数与 DAP body 上限。
+    # 非法参数表覆盖类型错误、未知字段、范围越界、互斥参数与 DAP body 上限。
     invalid_arguments = [
         ("uart_transact", {"dry_run": True, "channel": 9}),
         ("uart_transact", {"dry_run": True, "send_hex": "GG"}),
@@ -226,7 +226,7 @@ def verify_schemas_and_dry_run(executable, responses):
         assert response["isError"] and "error" in data, (name, arguments, data)
 
 
-# ---- 第 3 段：function 0x66 请求帧与 CRC 校验 ----
+# ---- 第 3 段 function 0x66 请求帧与 CRC 校验 ----
 
 
 def verify_channel_frames(executable):
@@ -235,7 +235,7 @@ def verify_channel_frames(executable):
     覆盖 Download 通道无 body 帧、Upload 通道带 body 帧、DAP 通道文本 body
     与 Control 通道声明长度四种路径；全部为本地编码验证，不打开 HID。
     """
-    # Download 通道：14 字节纯头帧，fieldA/length 为大端，CRC 为低字节在前。
+    # Download 通道生成 14 字节纯头帧，fieldA/length 为大端，CRC 为低字节在前。
     response, plan = call_tool(
         executable,
         "channel_transact",
@@ -248,7 +248,7 @@ def verify_channel_frames(executable):
     assert frame[:12] == bytes.fromhex("01 66 00 00 10 00 00 00 00 00 04 00")
     assert frame[12:] == crc16(frame[:12]).to_bytes(2, "little")
 
-    # Upload 通道：body 为 "ABC"，length 必须等于 body 字节数。
+    # Upload 通道的 body 为 "ABC"，length 必须等于 body 字节数。
     response, plan = call_tool(
         executable, "channel_transact", {"channel": 2, "body_hex": "41 42 43", "dry_run": True}
     )
@@ -257,7 +257,7 @@ def verify_channel_frames(executable):
     assert len(frame) == 17 and frame[:12] == bytes.fromhex("01 66 00 02 00 00 00 00 00 00 00 03")
     assert frame[12:15] == b"ABC" and frame[15:] == crc16(frame[:15]).to_bytes(2, "little")
 
-    # DAP 0x300：文本 body "pg_init()" 9 字节，帧长 14 + 9 = 23，timeout 透传。
+    # DAP 0x300 的文本 body "pg_init()" 为 9 字节，帧长 14 + 9 = 23，timeout 透传。
     response, plan = call_tool(
         executable,
         "channel_transact",
@@ -265,7 +265,7 @@ def verify_channel_frames(executable):
     )
     assert not response["isError"] and plan["frame_bytes"] == 23 and plan["timeout_ms"] == 1500, plan
 
-    # Control 0x200：无 body，length 仅声明期望读取长度。
+    # Control 0x200 无 body，length 仅声明期望读取长度。
     response, plan = call_tool(
         executable, "channel_transact", {"channel": 0x200, "length": 4, "dry_run": True}
     )
@@ -273,7 +273,7 @@ def verify_channel_frames(executable):
     print("PASS: 14 tool schemas, four dry-run plans, 0x66 dry-run frames and advanced argument validation")
 
 
-# ---- 第 4 段：可选的新旧 Lua 脚本对照 ----
+# ---- 第 4 段 可选的新旧 Lua 脚本对照 ----
 
 
 def verify_reference(executable, reference_path):
@@ -337,14 +337,14 @@ def main():
     """按顺序执行各验证阶段；``--reference`` 缺省时在基础验证后提前结束。"""
     args = parse_args()
 
-    # 第 1 阶段：基础协议与工具列表。
+    # 第 1 阶段 基础协议与工具列表。
     responses = verify_protocol_basics(args.executable)
 
-    # 第 2、3 阶段：schema、非法参数、dry-run 与 0x66 请求帧。
+    # 第 2、3 阶段 schema、非法参数、dry-run 与 0x66 请求帧。
     verify_schemas_and_dry_run(args.executable, responses)
     verify_channel_frames(args.executable)
 
-    # 第 4 阶段：原 Python 对照仅在显式提供参考源文件时执行，独立交付不依赖旧实现。
+    # 第 4 阶段 原 Python 对照仅在显式提供参考源文件时执行，独立交付不依赖旧实现。
     if args.reference is not None:
         verify_reference(args.executable, args.reference)
 

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = resolve(pluginRoot, '..', '..')
 
-// ---- 测试辅助：启动包装器并收集逐行 JSON 响应 ----
+// ---- 测试辅助，启动包装器并收集逐行 JSON 响应 ----
 
 /**
  * 启动 `server.mjs`，写入一组 JSON-RPC 请求行并等待进程结束。

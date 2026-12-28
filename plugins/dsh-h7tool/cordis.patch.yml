@@ -1,4 +1,4 @@
-# dsh-h7tool bundle patch: one host-plane row.
+# dsh-h7tool bundle patch carrying a single host-plane row.
 #
 # The row registers the embedded h7tool-hardware skill and 14 host tools
 # (bridge_status / tool_status / ... / rtt_read). Tools registered on the host

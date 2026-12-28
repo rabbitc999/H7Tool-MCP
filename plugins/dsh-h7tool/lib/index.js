@@ -1,10 +1,10 @@
 // dsh-h7tool — DeepSeek Harness plugin for H7-TOOL hardware debugging.
 //
-// 模块结构：
-// 1. 常量与插件标识：插件根目录、默认超时与输出截断上限。
-// 2. apply / normalizeSettings：注册 Skill 与 14 个工具，并规范化行配置。
-// 3. createTool：把生成的 MCP 工具定义包装成 DSH host tool。
-// 4. 路径解析与进程执行：定位内置可执行文件/配置、带超时运行 `--call`。
+// 模块结构如下。
+// 1. 常量与插件标识，包括插件根目录、默认超时与输出截断上限。
+// 2. apply 与 normalizeSettings，负责注册 Skill 和 14 个工具并规范化行配置。
+// 3. createTool，负责把生成的 MCP 工具定义包装成 DSH host tool。
+// 4. 路径解析与进程执行，负责定位内置可执行文件/配置并带超时运行 `--call`。
 
 import { spawn } from 'node:child_process'
 import { stat } from 'node:fs/promises'
@@ -24,7 +24,7 @@ const DEFAULT_TIMEOUT_MS = 120_000
 const MAX_TIMEOUT_MS = 900_000
 const DEFAULT_MAX_OUTPUT_CHARS = 12_000
 
-// ---- 插件注册：Skill 与 host tools ----
+// ---- 注册 Skill 与 host tools ----
 
 /**
  * Register the H7-TOOL skill and tools on the calling (host) context.
@@ -83,8 +83,8 @@ function normalizeSettings(config) {
 /**
  * Wrap one generated MCP tool definition as a DSH host tool.
  *
- * `execute` 的执行步骤：解析会话工作目录 → 定位可执行文件与配置 → 运行
- * `--call` 子进程 → 把非零退出码转换为 Error → 解包 MCP 结果中的 JSON。
+ * `execute` 按以下步骤执行，先解析会话工作目录，再定位可执行文件与配置，
+ * 随后运行 `--call` 子进程，把非零退出码转换为 Error，最后解包 MCP 结果中的 JSON。
  *
  * @param definition - MCP tool definition from the generated module.
  * @param settings - normalized row configuration.
@@ -102,12 +102,12 @@ function createTool(definition, settings, ctx) {
       schema: { type: 'object', additionalProperties: true },
       render: (_args, value) => [{ type: 'text', text: renderValue(value, settings.maxOutputChars) }],
     },
-    // 工具执行的 4 个步骤：目录/路径解析、构造参数文本、运行子进程、解析结果。
+    // 工具执行包含 4 个步骤，依次为目录/路径解析、构造参数文本、运行子进程、解析结果。
     async execute(args, exec) {
-      // 第 1 段：解析当前会话工作目录与可执行文件/配置文件路径。
+      // 第 1 段 解析当前会话工作目录与可执行文件/配置文件路径。
       const cwd = await sessionCwd(ctx, exec, settings)
       const { binary, configPath } = await resolvePaths(settings, cwd)
-      // 第 2 段：把参数 JSON 作为单个命令行参数传递，避免 shell 注入与转义问题。
+      // 第 2 段 把参数 JSON 作为单个命令行参数传递，避免 shell 注入与转义问题。
       const argumentsText = JSON.stringify(args ?? {})
       const result = await runProcess(
         binary,
@@ -119,7 +119,7 @@ function createTool(definition, settings, ctx) {
           maxOutputChars: settings.maxOutputChars,
         },
       )
-      // 第 3 段：子进程失败/超时时优先取 stderr 的 JSON 错误文本。
+      // 第 3 段 子进程失败/超时时优先取 stderr 的 JSON 错误文本。
       if (result.exitCode !== 0 || result.timedOut) {
         let message = result.stderr.trim() || `h7tool_mcp exited with code ${result.exitCode}`
         try {
@@ -130,7 +130,7 @@ function createTool(definition, settings, ctx) {
         }
         throw new Error(message)
       }
-      // 第 4 段：解析 --call 输出的 MCP 结果并解包内层 JSON。
+      // 第 4 段 解析 --call 输出的 MCP 结果并解包内层 JSON。
       let payload
       try {
         payload = JSON.parse(result.stdout)
@@ -209,7 +209,7 @@ async function resolvePaths(settings, cwd) {
 /**
  * 定位 `h7tool_mcp` 可执行文件。
  *
- * 优先级：行配置 `binary` / 环境变量 `H7TOOL_MCP_BINARY` → 插件自带
+ * 查找优先级依次为行配置 `binary` / 环境变量 `H7TOOL_MCP_BINARY` → 插件自带
  * `bin/` → 会话目录祖先的 `target/release`、`target/debug` 与根目录 → PATH。
  *
  * @param settings - 规范化后的行配置。
@@ -247,7 +247,7 @@ async function findBinary(settings, cwd) {
 /**
  * 定位传给 `--config` 的配置文件。
  *
- * 优先级：行配置 `configPath` / 环境变量 `H7TOOL_CONFIG` → 插件自带
+ * 查找优先级依次为行配置 `configPath` / 环境变量 `H7TOOL_CONFIG` → 插件自带
  * `bin/config.json` → 会话目录祖先的 `config.json` → 缺失时返回内置路径
  * 供可执行文件给出明确错误。
  *
@@ -411,7 +411,7 @@ function killTree(child) {
 }
 
 /**
- * 超长文本裁剪：保留约 60% 头部与剩余尾部，中间插入截断说明。
+ * 超长文本裁剪会保留约 60% 头部与剩余尾部，中间插入截断说明。
  *
  * @param {unknown} text - 待处理文本；非字符串或未超限时原样返回。
  * @param {number} maxChars - 最大字符数。

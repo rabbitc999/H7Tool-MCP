@@ -23,7 +23,7 @@ const configPath = resolve(process.env.H7TOOL_CONFIG || join(root, 'bin', 'confi
 const serverVersion = '0.3.0'
 const SKILL_URI = 'h7tool://skill/h7tool-hardware'
 
-// ---- 工具转发：调用内置 h7tool_mcp 可执行文件 ----
+// ---- 调用内置 h7tool_mcp 可执行文件完成工具转发 ----
 
 /**
  * 以 `--call` CLI 模式运行一次 `h7tool_mcp` 子进程并收集输出。
@@ -60,9 +60,9 @@ function runH7Tool(argumentsList) {
 /**
  * 调用一个 H7-TOOL 工具并将其结果转换为 MCP `tools/call` 结果。
  *
- * 流程分为三段：校验工具名并启动子进程；把非零退出码/平台错误转换为带
- * 原始错误文本的异常；解析 `--call` 输出的 MCP 结果——`isError=true` 原样
- * 传递，成功时把 text 中的 JSON 重新缩进后返回。
+ * 流程分为三段，依次校验工具名并启动子进程，把非零退出码/平台错误转换为
+ * 带原始错误文本的异常，然后解析 `--call` 输出的 MCP 结果。其中
+ * `isError=true` 原样传递，成功时把 text 中的 JSON 重新缩进后返回。
  *
  * @param {string} name - 工具名，必须存在于生成的工具列表中。
  * @param {Record<string, unknown>} args - 工具参数对象；缺省按空对象传递。
@@ -85,14 +85,15 @@ async function callTool(name, args) {
     }
     throw new Error(message)
   }
-  // 解析 --call 输出：失败保留 isError，成功将内层 JSON 文本重新格式化。
+  // 解析 --call 输出，失败时保留 isError，成功时将内层 JSON 文本重新格式化。
   let payload
   try {
     payload = JSON.parse(result.stdout)
   } catch {
     throw new Error(`h7tool_mcp returned non-JSON output for ${name}`)
   }
-  // `--call` prints the MCP tool result: { content: [{ type, text }], isError? }.
+  // The `--call` mode prints the MCP tool result, an object holding a content
+  // array of { type, text } items and an optional isError flag.
   if (Array.isArray(payload.content)) {
     const text = payload.content
       .map((item) => (item && typeof item.text === 'string' ? item.text : ''))
