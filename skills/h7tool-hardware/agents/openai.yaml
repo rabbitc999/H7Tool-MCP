@@ -1,0 +1,4 @@
+interface:
+  display_name: "H7-TOOL 硬件调试"
+  short_description: "通过 H7-TOOL MCP 安全读取调试器与目标信息、执行总线事务和 0x66 通道通信"
+  default_prompt: "使用 $h7tool-hardware 先只读确认 H7-TOOL 状态，再按需执行目标读取或总线事务。"

@@ -1,0 +1,6 @@
+node_modules/
+bin/h7tool_mcp
+bin/h7tool_mcp.exe
+bin/config.json
+bin/binary.json
+*.tgz

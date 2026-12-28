@@ -1,0 +1,22 @@
+{
+  "name": "@h7tool/mcp-server",
+  "version": "0.3.0",
+  "private": true,
+  "description": "MCP stdio server for H7-TOOL hardware debugging, bundling the H7Tool MCP binary and the h7tool-hardware skill.",
+  "type": "module",
+  "bin": { "h7tool-mcp": "server.mjs" },
+  "files": [
+    "server.mjs",
+    "skill-source/SKILL.md",
+    "generated/skill-content.mjs",
+    "generated/tool-definitions.mjs",
+    "bin/**/*",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "package": "node scripts/package.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

@@ -1,0 +1,11 @@
+# dsh-h7tool bundle patch: one host-plane row.
+#
+# The row registers the embedded h7tool-hardware skill and 14 host tools
+# (bridge_status / tool_status / ... / rtt_read). Tools registered on the host
+# layer are inherited by every agent preset; the skill lands in the global
+# skills layer for the same reason. The plugin resolves the H7-TOOL MCP binary
+# from the bundled bin/ directory or the session workspace, so no binary path
+# is baked into this file.
+- insert:
+    - id: h7tool
+      name: dsh-h7tool

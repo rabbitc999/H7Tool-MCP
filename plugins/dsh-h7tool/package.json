@@ -1,0 +1,31 @@
+{
+  "name": "H7-TOOL Hardware Assistance",
+  "version": "0.3.0",
+  "private": true,
+  "description": "DeepSeek Harness plugin that registers the h7tool-hardware skill and the 14 H7-TOOL MCP tools for hardware debugging.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/**/*",
+    "lib/index.js",
+    "lib/skill-content.js",
+    "lib/tool-definitions.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "package": "node scripts/package.mjs",
+    "test": "node --test test/plugin.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

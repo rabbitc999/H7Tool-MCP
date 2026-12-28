@@ -1,0 +1,66 @@
+# ---- Rust / Cargo 构建产物 ----
+/target/
+/build/
+/dist/
+**/*.rs.bk
+*.pdb
+*.stackdump
+
+# ---- Python 缓存与虚拟环境（仅 verify_protocol.py 使用） ----
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage/
+htmlcov/
+*.egg-info/
+.venv/
+venv/
+
+# ---- Node.js 依赖与打包产物 ----
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tgz
+coverage/
+
+# ---- 插件打包时复制/生成的本地产物（各插件 .gitignore 亦覆盖） ----
+plugins/*/bin/h7tool_mcp
+plugins/*/bin/h7tool_mcp.exe
+plugins/*/bin/config.json
+plugins/*/bin/binary.json
+
+# ---- 日志、临时文件与备份 ----
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+*.swp
+*.swo
+*~
+
+# ---- 本地环境与敏感配置 ----
+.env
+.env.*
+*.local
+config.local.json
+
+# ---- 编辑器与操作系统杂项 ----
+.vscode/
+.idea/
+*.code-workspace
+.history/
+.DS_Store
+Thumbs.db
+desktop.ini
+Desktop.ini
+
+# ---- 工作区/工具内部数据 ----
+.workbuddy/
