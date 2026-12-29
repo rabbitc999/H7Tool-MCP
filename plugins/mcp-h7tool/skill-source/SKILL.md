@@ -10,7 +10,7 @@ description: 通过 H7-TOOL MCP 工具安全地读取调试器状态、目标内
 ## 先决条件与安全边界
 
 - 调用前确认用户已连接 H7-TOOL（USB HID，VID `0xC251` / PID `0xF00A`，接口 `MI_02`），并关闭官方 H7-TOOL PC 上位机；上位机会占用独占 HID 接口。
-- 任何会打开 HID 的调用（除 `bridge_status` 与 `dry_run=true` 外）都可能访问硬件；不要因为「先试试」而批量调用写操作。
+- 任何会打开 HID 的调用（除 `bridge_status` 与 `dry_run=true` 外）都可能访问硬件；不要因为先试试而批量调用写操作。
 - 只使用工具列表暴露的 14 个工具，不要自行拼接 `--lua-file` 或调用未暴露的 Lua API（如 `pg_enter_debug`、`pg_detect_ic`、`qspi_readid`、`i2c_sniff`、`save_param`、`gpio_pwm_out`、`pg_reset_pin`、`esp32_at` 等）。无参调用这些 API 曾导致固件阻塞约 15 分钟。
 - 总线/通道工具先传 `dry_run=true` 校验参数与生成脚本/请求帧，确认后再去掉 `dry_run` 真正执行。
 - `channel_transact` 的 0x66 协议仅通道 `0x300`（DAP 控制台文本交换）在 APP V2.34 真机验证；其它通道可能有烧录、显示缓存、文件写入等副作用，未经用户明确要求不要尝试。`0x212`/`0x213` 无响应分帧文档，会被拒绝；`0x69` 不暴露。
@@ -87,6 +87,6 @@ description: 通过 H7-TOOL MCP 工具安全地读取调试器状态、目标内
 ## 报告习惯
 
 - 明确写出调用了哪些工具、参数是否为 `dry_run`、实际是否打开 HID。
-- 引用关键字段（版本、UID、状态码、`ok`、长度、十六进制负载）而不是只说「成功」。
+- 引用关键字段（版本、UID、状态码、`ok`、长度、十六进制负载）而不是只说成功。
 - 涉及真机失败时保留原始错误文本；如果是无目标/未连接，说明这是预期状态。
 - 除非用户明确要求，不修改 `config.json`、固件或目标 Flash。

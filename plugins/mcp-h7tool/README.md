@@ -80,7 +80,7 @@ node scripts/package.mjs
 - 总线工具与 `channel_transact` 的 `dry_run=true` 只校验参数并返回 Lua 计划 / 请求帧十六进制，不打开 HID。
 - `bridge_status` 只枚举 HID；其余工具在 `dry_run=false` 时会访问设备。
 - `channel_transact` 仅通道 `0x300` 在 APP V2.34 真机验证；其余通道可能有副作用。
-- 不暴露危险或未验证的 Lua API；详见根目录 `README.md` 的「限制与安全提示」。
+- 不暴露危险或未验证的 Lua API；详见根目录 `README.md` 的限制与安全提示。
 
 ## 开发与验证
 
